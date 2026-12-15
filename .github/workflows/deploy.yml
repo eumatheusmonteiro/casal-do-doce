@@ -24,6 +24,9 @@ jobs:
       - name: Baixar código
         uses: actions/checkout@v4
 
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
@@ -35,6 +38,20 @@ jobs:
 
       - name: Gerar versão de produção
         run: npm run build
+
+      - name: Validate production artifact
+        shell: bash
+        run: |
+          test -f dist/index.html
+          test -d dist/assets
+          test -n "$(find dist/assets -maxdepth 1 -type f -name '*.js' -print -quit)"
+          if grep -Fq '/src/main.jsx' dist/index.html; then
+            echo "Error: dist/index.html still points to /src/main.jsx"
+            exit 1
+          fi
+          grep -Eq 'src="/assets/[^\"]+\.js"' dist/index.html
+          test -f dist/CNAME
+          test "$(tr -d '\r\n' < dist/CNAME)" = "casaldodoce.site"
 
       - name: Preparar publicação
         uses: actions/upload-pages-artifact@v3
